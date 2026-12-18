@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Alerts are de-duplicated again (#32): `AlertManager` looked up repeats by fingerprint in a dict keyed by alert id, so no repeat was ever found and every `POST /analyze` snapshot of an ongoing incident created and sent a new alert. A repeat with the same fingerprint inside `dedupe_window` is now dropped.
+- Pin `torch<2.16`: PyTorch 2.16 removed `torch.jit.script`, which `torch-geometric` 2.8.1 calls at import, so installs picked up 2.16 and DOS failed to start.
 - PC causal discovery (#21): `core.causal.PCAlgorithm.fit()` called methods that didn't exist, so it always raised (breaking `analyze_root_causes()` and advanced RCA's `estimate_dag()`). The analyzer's own copy never actually oriented an edge, so its causal graph was fully bidirected. There is now one PC-stable implementation with separating sets, v-structure orientation and Meek rules R1–R3, used by both. Root cause ranking in `DependencyGraphAnalyzer` now only ranks anomalous services, as Algorithm 2 specifies.
 - WebSocket clients that disconnected without a clean close were never removed, so every broadcast kept trying to send to them.
 - The docker-compose Prometheus config scraped an Alertmanager, Redis exporter and node exporter that aren't part of the stack, and a missing rules file.
