@@ -367,9 +367,7 @@ class AdvancedRCA:
 
                     if len(treatment) > 10:
                         # Estimate propensity scores
-                        ps_model = LogisticRegression(
-                            penalty="l2", C=1.0, max_iter=1000, random_state=42
-                        )
+                        ps_model = LogisticRegression(max_iter=1000, random_state=42)
 
                         treatment_bin = (treatment > np.median(treatment)).astype(int)
                         ps_model.fit(covariates, treatment_bin)
@@ -928,7 +926,7 @@ class AdvancedRCACausal(AdvancedRCA):
 
         if covariates:
             X = StandardScaler().fit_transform(df[covariates])
-            ps_model = LogisticRegression(penalty="l2", C=1.0, max_iter=1000)
+            ps_model = LogisticRegression(max_iter=1000)  # default L2, strength 1
             ps_model.fit(X, t)
             ps = ps_model.predict_proba(X)[:, 1]
         else:
