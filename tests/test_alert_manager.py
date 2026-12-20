@@ -1,7 +1,8 @@
 """AlertManager de-duplication: a repeat inside the dedupe window is dropped, not re-sent."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
+import dos_sentinel.core.alerting.alert_manager as alert_manager_module
 from dos_sentinel.core.alerting.alert_manager import Alert, AlertManager
 
 
@@ -87,3 +88,23 @@ def test_alerts_are_still_found_and_acknowledged_by_id():
     assert manager.ack_alert(alert.id) is True
     assert manager.get_active_alerts() == []
     assert manager.ack_alert("missing") is False
+
+
+def test_alerts_in_the_same_clock_tick_get_distinct_ids(monkeypatch):
+    frozen = datetime(2026, 1, 1, 12, 0, 0)
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return frozen
+
+    monkeypatch.setattr(alert_manager_module, "datetime", FrozenDatetime)
+    manager, sent = _manager(dedupe_window=60)
+
+    first = manager.add_alert("x", "high", "m", dedupe_key="k")
+    first.timestamp -= timedelta(seconds=61)
+    second = manager.add_alert("x", "high", "m", dedupe_key="k")
+
+    assert second is not None and second.id != first.id
+    assert len(manager.alerts) == 2
+    assert sent == [first, second]

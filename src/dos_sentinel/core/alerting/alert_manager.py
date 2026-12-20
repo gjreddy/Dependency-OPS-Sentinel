@@ -1,6 +1,7 @@
 # src/dos_sentinel/core/alerting/alert_manager.py
 import hashlib
 import logging
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -62,9 +63,10 @@ class AlertManager:
                 self.logger.debug(f"Duplicate alert {safe_name} received, ignoring")
                 return None
 
-        # Create new alert
+        # Create new alert. The id must be unique even when two alerts share a clock tick
+        # (Windows' clock is coarse), so it doesn't come from the fingerprint and the time.
         alert = Alert(
-            id=hashlib.md5(f"{fingerprint}{datetime.now().timestamp()}".encode()).hexdigest(),
+            id=uuid.uuid4().hex,
             name=name,
             severity=severity,
             message=message,
