@@ -2,7 +2,6 @@
 
 from datetime import datetime, timedelta
 
-import dos_sentinel.core.alerting.alert_manager as alert_manager_module
 from dos_sentinel.core.alerting.alert_manager import Alert, AlertManager
 
 
@@ -98,7 +97,7 @@ def test_alerts_in_the_same_clock_tick_get_distinct_ids(monkeypatch):
         def now(cls, tz=None):
             return frozen
 
-    monkeypatch.setattr(alert_manager_module, "datetime", FrozenDatetime)
+    monkeypatch.setattr("dos_sentinel.core.alerting.alert_manager.datetime", FrozenDatetime)
     manager, sent = _manager(dedupe_window=60)
 
     first = manager.add_alert("x", "high", "m", dedupe_key="k")
