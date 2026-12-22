@@ -85,15 +85,17 @@ def test_each_attempt_fits_a_fresh_model_on_its_own_split(reference, model, monk
     original_fit = LogisticRegression.fit
 
     def recording_fit(self, X, y, *args, **kwargs):
-        fitted.append((id(self), tuple(X.index)))
+        # Keep the model itself: the monitor drops a rejected candidate, and a new one can then
+        # get the same id().
+        fitted.append((self, tuple(X.index)))
         return original_fit(self, X, y, *args, **kwargs)
 
     monkeypatch.setattr(LogisticRegression, "fit", recording_fit)
     monitor._retrain_model(reference[FEATURES], reference["target"].to_numpy())
 
     assert len(fitted) == 3
-    assert len({model_id for model_id, _ in fitted}) == 3
-    assert id(model) not in {model_id for model_id, _ in fitted}
+    assert len({id(fitted_model) for fitted_model, _ in fitted}) == 3
+    assert all(fitted_model is not model for fitted_model, _ in fitted)
     assert len({rows for _, rows in fitted}) == 3
 
 
